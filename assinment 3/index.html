@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <style>
+        :root {
+            --bg: #1a1c2c;
+            --card: #f5f5f7;
+            --accent: #ff9a76;
+            --text: #333;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header-section {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        /* Search Bar Styling */
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 30px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.8s ease-in-out;
+        }
+
+        /* Console Section */
+        .console-card {
+            grid-column: 1 / -1;
+            background: #111;
+            color: #4af626;
+            font-family: monospace;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .log { margin-bottom: 5px; }
+        .cursor { animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="header-section">
+        <h1>🎓 Academic Dashboard</h1>
+        <div class="search-container">
+            <input type="text" id="studentSearch" placeholder="Type student name (e.g. Aryan, Rahul, Priya)...">
+            <button onclick="updateDashboard()">Search</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="profile-header">
+                <div class="avatar" id="avatar">?</div>
+                <div>
+                    <h2 id="studentName" style="margin:0">Search Student</h2>
+                    <p id="studentCourse" style="margin:0; color:#666">---</p>
+                </div>
+            </div>
+            <div style="display:flex; justify-content: space-between; border-top:1px solid #ccc; padding-top:10px;">
+                <span><strong>Attendance:</strong> <span id="attendance">0%</span></span>
+                <span><strong>CGPA:</strong> <span id="cgpa">0.0</span></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Course Progress</h3>
+            <div id="courseList">
+                </div>
+        </div>
+
+        <div class="card console-card">
+            <h3>System Terminal</h3>
+            <div id="consoleOut">
+                <p>> Waiting for user input...</p>
+            </div>
+            <span class="cursor">_</span>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA: Students Database ---
+        const studentDB = {
+            "aryan": {
+                name: "Aryan Sharma",
+                course: "BCA 2nd Semester",
+                attendance: "85%",
+                cgpa: "8.2",
+                avatar: "AS",
+                courses: [
+                    { name: "Machine Learning", progress: 78 },
+                    { name: "Cloud Computing", progress: 62 },
+                    { name: "Discrete Maths", progress: 45 }
+                ],
+                logs: ["Success: Machine Learning data loaded.", "Warning: Assignment pending."]
+            },
+            "priya": {
+                name: "Priya Verma",
+                course: "BCA 4th Semester",
+                attendance: "92%",
+                cgpa: "9.1",
+                avatar: "PV",
+                courses: [
+                    { name: "Python", progress: 95 },
+                    { name: "Networking", progress: 80 },
+                    { name: "Software Eng.", progress: 70 }
+                ],
+                logs: ["Academic record: Excellent.", "All projects submitted."]
+            },
+            "rahul": {
+                name: "Rahul Kumar",
+                course: "BCA 1st Semester",
+                attendance: "70%",
+                cgpa: "7.5",
+                avatar: "RK",
+                courses: [
+                    { name: "C Programming", progress: 50 },
+                    { name: "Maths-1", progress: 30 },
+                    { name: "Digital Electronics", progress: 55 }
+                ],
+                logs: ["Alert: Low attendance in Maths.", "C Lab pending."]
+            }
+        };
+
+        // --- LOGIC: Update Dashboard ---
+        function updateDashboard() {
+            const input = document.getElementById('studentSearch').value.toLowerCase().trim();
+            const consoleOut = document.getElementById('consoleOut');
+            const data = studentDB[input];
+
+            if (data) {
+                // Update Profile
+                document.getElementById('studentName').innerText = data.name;
+                document.getElementById('studentCourse').innerText = data.course;
+                document.getElementById('attendance').innerText = data.attendance;
+                document.getElementById('cgpa').innerText = data.cgpa;
+                document.getElementById('avatar').innerText = data.avatar;
+
+                // Update Progress Bars
+                const courseList = document.getElementById('courseList');
+                courseList.innerHTML = ''; 
+                data.courses.forEach(c => {
+                    courseList.innerHTML += `
+                        <div style="margin-bottom:10px">
+                            <span>${c.name} (${c.progress}%)</span>
+                            <div class="progress-bar"><div class="fill" style="width:${c.progress}%"></div></div>
+                        </div>`;
+                });
+
+                // Update Terminal Logs
+                consoleOut.innerHTML = `<p style="color:white">> Accessing data for ${data.name}...</p>`;
+                data.logs.forEach(msg => {
+                    consoleOut.innerHTML += `<p>> ${msg}</p>`;
+                });
+
+            } else {
+                alert("Student not found! Try: Aryan, Priya, or Rahul");
+            }
+        }
+    </script>
+</body>
+</html>
